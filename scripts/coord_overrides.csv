@@ -1,0 +1,32 @@
+peakid,lat,lng,source,reason
+NGOJ,28.1068465,86.6850856,osm,missing
+PK29,28.5039267,84.5672489,osm,missing
+NGO2,28.1058708,86.7054038,osm,missing
+NUPW,27.9691404,86.8818517,osm,missing
+JANU,27.6824577,88.0375158,osm,missing
+ROCN,28.6108141,83.8629012,osm,missing
+GLAC,28.6073547,83.886437,osm,missing
+PYRM,27.8205864,88.173003,osm,missing
+TARS,28.6065958,83.9111582,osm,missing
+HCHI,28.0346849,86.7597051,osm,missing
+KJRS,29.3759672,82.6378812,osm,missing
+KHAM,28.8889917,84.1268825,osm,missing
+DRAN,27.939503,86.523135,peakvisor,missing
+GOLD,28.3252371,85.7319362,osm,missing
+KTUN,28.7777768,83.9182918,osm,missing
+KUML,28.906675,84.181854,peakvisor,missing
+PIMU,27.895576,86.552475,peakvisor,missing
+TONG,28.8714693,83.5033761,osm,missing
+KOTA,27.5632456,88.0794839,osm,missing
+KCHS,27.983484,86.737452,peakvisor,missing
+KCHN,27.983446,86.720046,peakvisor,missing
+CHUB,28.715454,84.236533,peakvisor,missing
+CHRI,27.9253341,86.8792024,osm,missing
+GIMM,27.7410061,88.1582994,osm,350 m below its summit on the DEM
+GAN4,28.3452083,85.0795779,osm,1000 m below its summit on the DEM
+LNPO,27.8540227,88.1962277,osm,pointed at Ganesh Himal
+GURK,28.2117364,85.7736263,osm,shared a point with Gyachung Kang
+KTEG,27.796624,86.80863,peakvisor,250 m below its summit on the DEM
+KASI,29.2833423,82.5527126,osm,latitude was copied into longitude
+HUNK,27.814052,86.924547,peakvisor,pointed at Baruntse ridge
+THAR,28.5619937,83.8894197,osm,500 m below its summit on the DEM

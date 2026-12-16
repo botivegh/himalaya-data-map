@@ -1,23 +1,74 @@
-# Nepal Himalayas Map
-Link: http://himalayas-map.s3-website-eu-west-1.amazonaws.com/  
+# Nepal Himalaya map
 
-**Map**
-For my individual visualisation, I created an interactive map presenting the peaks of the Himalayas in Nepal. My goal was to create an easily understandable, intuitive application for a broader audience. As such, I chose to follow a simplistic approach in the design objectives and user experience.
+Every recorded expedition in the Nepal Himalaya from 1905 to 2019, on a 3D map.
 
-I used Mapbox GL JS library for this application, as it allows to use 3D terrain layers and sky layer to visualise the mountains more realistically on the screen. Plolty.js library was used to dynamically create the plots about each peak as the user selected them. When the map loads up, the user automatically starts their journey at the Mount Everest. Therefore, it’s immediately orienting the user to familiar location. Other peaks can be selected in the search bar where all peaks are listed or by browsing on the map and clicking on the markers. Search bar is mainly aimed to provide the users with more knowledge on the peaks of Himalayas as they can search for individual peaks by name. 
+[Open the live map](http://himalayas-map.s3-website-eu-west-1.amazonaws.com/)
 
-The data showed on a peak is the following: first summiters, first year ascent, total attempts, success rate, death rate, oxygen rate, time series of attempts, climbers age and gender distributions. 
+![Everest selected on the 3D map, with its statistics and the skyline of the whole range](docs/screenshot.jpg)
 
-I particularly paid attention to create an intuitive UI and made sure the app is not limited to desktop but well structured and clear on mobile as well. I followed Bootstrap 4 guidelines to create a modern, appealing design. As the application is for a wider audience, the look and feel plays a more significant role to engage the users. A photo functionality added to the application so a great bird view of the mountains can be saved as an image.
+## What you can do
 
-**The dataset**
-I used an open database on the mountain peaks of Himalayas in Nepal. The provided data has information on the climbers, peaks and expeditions. For example, it contains the injuries, oxygen usage, nationality, age, success of climbers. The data did not include geolocations on the peaks, but after data cleaning and researching I managed to geocode or find coordinates about the 80% of the peaks.
+- Fly to any of 392 peaks. The camera then circles the summit.
+- Use the skyline at the bottom to move along the range. It shows every peak by longitude and height.
+- Replay the history. Peaks fill in when they are first climbed, and rings show how many climbers were there each year.
+- Read the numbers for each peak: summits, deaths, ages, seasons, nationalities and causes of death.
+- Change the light between dawn, day, dusk and night, and save the view as a picture.
+- Share a link to a peak, such as `#/peak/EVER`.
 
+## How it is built
 
-**References**
+Vue 3, Pinia and Mapbox GL JS, as native ES modules. There is no build step and no `node_modules`: an import map in `index.html` tells the browser where to find the libraries. The charts and the skyline are hand-written SVG.
 
-Data used:
-Nepal Himalayas: https://www.himalayandatabase.com/
-Explore Himalaya:  https://www.explorehimalaya.com/peak-climbing-resources/identified-peaks-of-nepal/ 
-Cultural treks:  https://www.culturaltreks.com/expedition-information/peak-openedfor-expedition-2.html 
-Peak Visor: https://peakvisor.com/adm/nepal.html 
+```text
+index.html            entry page and import map
+src/
+  App.js              layout
+  components/         Vue components, with the charts in components/charts/
+  stores/             Pinia stores: peak data and filters, interface state
+  composables/        hash links, year playback, element size
+  map/                PeaksMap class: all Mapbox code, with no Vue in it
+  constants/ utils/   settings and small pure functions
+assets/               styles, photos and data/peaks.json
+scripts/              data build
+data_raw/             source data
+notebooks/            original 2021 data preparation, kept for reference
+```
+
+## Run it
+
+Serve the folder with any static server, then open <http://localhost:8000>.
+
+```text
+python -m http.server 8000
+```
+
+## Deploy it
+
+Copy the site files to the S3 bucket. The second command sets the content type of the JavaScript files, because browsers refuse modules with a wrong type and the AWS CLI can guess it wrong on Windows.
+
+```text
+aws s3 sync . s3://himalayas-map --exclude "*" --include "*.html" --include "favicon.ico" --include "assets/*" --exclude "assets/videos/*"
+aws s3 sync src s3://himalayas-map/src --content-type text/javascript
+```
+
+## Rebuild the data
+
+```text
+uv run scripts/build_data.py
+```
+
+The script writes `assets/data/peaks.json`. It also repairs these problems in the 2021 export:
+
+- `members.csv` was cut at 65,535 rows, so almost everything after 2015 was missing. The script uses the [TidyTuesday copy](https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-09-22) of the same database, which goes up to spring 2019.
+- 23 peaks without a position now have one, and 8 wrong positions are corrected. See `scripts/coord_overrides.csv`.
+- The Makalu article was split over three different peaks.
+
+76 of the 468 peaks in the database still have no reliable position, so they are not on the map.
+
+## Sources
+
+- Expeditions and peaks: [The Himalayan Database](https://www.himalayandatabase.com/)
+- Positions: OpenStreetMap contributors, [PeakVisor](https://peakvisor.com/adm/nepal.html), [Explore Himalaya](https://www.explorehimalaya.com/peak-climbing-resources/identified-peaks-of-nepal/), [Cultural Treks](https://www.culturaltreks.com/expedition-information/peak-openedfor-expedition-2.html)
+- Everest photo: [Luca Galuzzi](https://commons.wikimedia.org/wiki/File:Everest_North_Face_toward_Base_Camp_Tibet_Luca_Galuzzi_2006.jpg), CC BY-SA 2.5, resized
+
+The original 2021 version (jQuery, Bootstrap and Plotly) is at tag [`v1.0.0`](https://github.com/botivegh/himalaya-data-map/tree/v1.0.0).

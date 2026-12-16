@@ -1,6 +1,6 @@
-assets/images/flags/**
-assets/videos/**
+.cache/
+node_modules/
 assets/videos/
-Himalayan Database/**
 Himalayan Database/
 *.mp4
+.ipynb_checkpoints/
