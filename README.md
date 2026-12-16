@@ -8,7 +8,7 @@ Every recorded expedition in the Nepal Himalaya from 1905 to 2019, on a 3D map.
 
 ## What you can do
 
-- Fly to any of 392 peaks. The camera then circles the summit.
+- Fly to any of 392 peaks, and circle the view if you like.
 - Use the skyline at the bottom to move along the range. It shows every peak by longitude and height.
 - Replay the history. Peaks fill in when they are first climbed, and rings show how many climbers were there each year.
 - Read the numbers for each peak: summits, deaths, ages, seasons, nationalities and causes of death.

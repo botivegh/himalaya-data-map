@@ -1,9 +1,10 @@
 import { computed } from 'vue'
 import { useSize } from '../composables/use-size.js'
 import { usePeaksStore } from '../stores/peaks-store.js'
-import { useUiStore } from '../stores/ui-store.js'
 import { ridgePaths } from '../utils/ridge.js'
 import { linear } from '../utils/scale.js'
+import SkylinePosition from './SkylinePosition.js'
+import SkylineRidges from './SkylineRidges.js'
 
 const MARGIN = { top: 30, right: 46, left: 16 }
 const LOWEST = 5000
@@ -15,9 +16,9 @@ const HIT_DISTANCE = 40
 /** The whole range as one drawing: longitude across, height up. Each peak is a control. */
 export default {
   name: 'SkylineChart',
+  components: { SkylinePosition, SkylineRidges },
   setup() {
     const store = usePeaksStore()
-    const ui = useUiStore()
     const { element, size } = useSize()
 
     const x = computed(() => {
@@ -40,15 +41,6 @@ export default {
       })
     })
     const ridgeById = computed(() => new Map(ridges.value.map((ridge) => [ridge.id, ridge])))
-
-    const ridgeClass = ({ id }) => {
-      const { climbed, climbers } = store.snapshot.get(id)
-      return {
-        'is-open': !climbed,
-        'is-active': climbers > 0,
-        'is-hidden': !store.visibleIds.has(id),
-      }
-    }
 
     /** The hovered and selected peaks are drawn again, on top of the others. */
     const focus = computed(() =>
@@ -78,10 +70,7 @@ export default {
       return placed
     })
 
-    const centre = computed(() => {
-      if (ui.mapLng === null) return null
-      return Math.min(Math.max(x.value(ui.mapLng), MARGIN.left), size.width - MARGIN.right)
-    })
+    const edges = computed(() => [MARGIN.left, size.width - MARGIN.right])
 
     function nearest({ offsetX, offsetY }) {
       let best = null
@@ -99,7 +88,7 @@ export default {
       if (id) store.select(id)
     }
 
-    return { store, element, size, ridges, ridgeClass, focus, labels, centre, y, onMove, onClick }
+    return { store, element, size, ridges, focus, labels, edges, x, y, onMove, onClick }
   },
   template: /* html */ `
     <div
@@ -119,16 +108,14 @@ export default {
             <text :x="size.width - 8" :y="y(height) + 4" text-anchor="end">{{ height.toLocaleString('en-GB') }}</text>
           </template>
         </g>
-        <g v-for="ridge in ridges" :key="ridge.id" class="ridge" :class="ridgeClass(ridge)">
-          <path class="face" :d="ridge.outline" /><path class="shade" :d="ridge.shade" />
-        </g>
+        <SkylineRidges :ridges="ridges" />
         <g v-for="{ ridge, kind } in focus" :key="kind" class="ridge" :class="kind">
           <path class="face" :d="ridge.outline" /><path class="shade" :d="ridge.shade" />
         </g>
         <g class="names">
           <text v-for="label in labels" :key="label.id" :x="label.x" :y="label.y" text-anchor="middle">{{ label.name }}</text>
         </g>
-        <path v-if="centre !== null" class="centre" :d="'M' + centre + ' ' + (size.height - 7) + 'l5 7h-10Z'" />
+        <SkylinePosition :scale="x" :range="edges" :base="size.height" />
       </svg>
       <span class="sr-only" aria-live="polite">{{ store.selected?.name }}</span>
     </div>

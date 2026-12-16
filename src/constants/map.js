@@ -2,13 +2,15 @@
 export const MAPBOX_TOKEN =
   'pk.eyJ1IjoiYm90aXZlZ2gxMSIsImEiOiJjazdydGI1NXAwYTJ4M25zZnNuanhoOGVtIn0.ehZ8tfymMjbNyAPJ2o2lhQ'
 
-export const MAP_STYLE = 'mapbox://styles/mapbox/standard-satellite'
-// Taller relief from far away, where true scale looks flat. [zoom, factor]
-export const TERRAIN_EXAGGERATION = [[7, 2.6], [10.5, 1.15]]
+// Constant on purpose: a factor that changes with zoom moves the ground during a flight.
+export const TERRAIN_EXAGGERATION = 1.4
 
 export const OVERVIEW = { center: [85.75, 29.75], zoom: 7.2, pitch: 80, bearing: 0 }
+export const OVERVIEW_ALTITUDE = 5000 // metres, the Tibetan plateau at that centre
 export const NARROW_OVERVIEW_ZOOM = 6.1
 export const PEAK_VIEW = { zoom: 12.4, pitch: 70 }
+// Aim below the summit, so the view centre is on the mountain and not on the ground behind it.
+export const AIM_BELOW_SUMMIT = 400 // metres
 export const ORBIT_DEGREES_PER_SECOND = 2.4
 
 export const LIGHTS = [

@@ -31,7 +31,7 @@ export default {
           <li>An outlined peak had no recorded summit at that time.</li>
           <li>In the timeline, a ring shows how many climbers were on a peak that year. A red ring means that at least one person died. On the skyline, peaks with climbers have a blue face.</li>
           <li>{{ store.meta.unmapped }} peaks in the database are not on the map, because no reliable position was found.</li>
-          <li>The terrain is drawn 15% taller than it is, and more from far away.</li>
+          <li>The terrain is drawn 40% taller than it is.</li>
         </ul>
         <h2>Sources</h2>
         <ul>

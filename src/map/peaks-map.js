@@ -1,14 +1,17 @@
 import {
+  AIM_BELOW_SUMMIT,
   COLORS,
   MAPBOX_TOKEN,
-  MAP_STYLE,
   NARROW_OVERVIEW_ZOOM,
   ORBIT_DEGREES_PER_SECOND,
   OVERVIEW,
+  OVERVIEW_ALTITUDE,
   PEAK_VIEW,
   TERRAIN_EXAGGERATION,
 } from '../constants/map.js'
+import { fly } from './flight.js'
 import { drawPeakIcon } from './peak-icon.js'
+import { createStyle, lightsFor } from './style.js'
 
 const SOURCE = 'peaks'
 const ICON_LAYERS = ['peaks-unclimbed', 'peaks-climbed']
@@ -40,7 +43,8 @@ export class PeaksMap extends EventTarget {
   #peaks
   #beacon
   #orbitFrame = null
-  #flight = null
+  #stopFlight = () => {}
+  #snapshot = new Map()
   #reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   constructor({ container, peaks, light, padding }) {
@@ -50,24 +54,12 @@ export class PeaksMap extends EventTarget {
     mapboxgl.accessToken = MAPBOX_TOKEN
     this.#map = new mapboxgl.Map({
       container,
-      style: MAP_STYLE,
+      style: createStyle(light),
       ...overview(),
       minZoom: 5,
       maxPitch: 82,
       attributionControl: false,
       logoPosition: 'bottom-right',
-      config: {
-        basemap: {
-          lightPreset: light,
-          colorAdminBoundaries: COLORS.snow,
-          showPlaceLabels: false,
-          showPointOfInterestLabels: false,
-          showTransitLabels: false,
-          showRoadLabels: false,
-          showRoadsAndTransit: false,
-          showPedestrianRoads: false,
-        },
-      },
     })
     this.#map.setPadding(padding)
     this.#map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right')
@@ -78,7 +70,6 @@ export class PeaksMap extends EventTarget {
     this.#beacon = new mapboxgl.Marker({ element: beacon })
 
     this.#map.once('style.load', () => {
-      this.#addTerrain()
       this.#addPeaks()
       this.#bindEvents()
       this.#emit('ready')
@@ -90,7 +81,7 @@ export class PeaksMap extends EventTarget {
   }
 
   destroy() {
-    this.setOrbit(false)
+    this.#takeOver()
     this.#map.remove()
   }
 
@@ -99,8 +90,11 @@ export class PeaksMap extends EventTarget {
   /** @param {Map<string, {climbed: boolean, climbers: number, deaths: number}>} snapshot */
   setSnapshot(snapshot) {
     for (const [id, values] of snapshot) {
+      const before = this.#snapshot.get(id)
+      if (before && Object.keys(values).every((key) => before[key] === values[key])) continue
       this.#map.setFeatureState({ source: SOURCE, id }, values)
     }
+    this.#snapshot = snapshot
   }
 
   setVisible(ids) {
@@ -119,39 +113,34 @@ export class PeaksMap extends EventTarget {
   }
 
   setLight(preset) {
-    this.#map.setConfigProperty('basemap', 'lightPreset', preset)
+    this.#map.setLights(lightsFor(preset))
   }
 
   // Camera -----------------------------------------------------------------
 
-  flyToPeak(peak, padding) {
+  /** Space around the view that panels cover. */
+  setPadding(padding) {
+    this.#map.setPadding(padding)
+  }
+
+  flyToPeak({ lng, lat, height }) {
     const bearing = this.#map.getBearing() + 35
-    this.#fly(
-      { ...PEAK_VIEW, center: [peak.lng, peak.lat], bearing, padding, duration: 4500, curve: 1.5 },
-      // Circle the peak after arrival.
-      () => !this.#reducedMotion && this.setOrbit(true),
-    )
+    this.#fly({ ...PEAK_VIEW, lng, lat, altitude: height - AIM_BELOW_SUMMIT, bearing })
   }
 
-  flyToOverview(padding) {
-    this.#fly({ ...overview(), padding, duration: 3500 })
+  flyToOverview() {
+    const { center, ...view } = overview()
+    this.#fly({ ...view, lng: center[0], lat: center[1], altitude: OVERVIEW_ALTITUDE })
   }
 
-  /** Mapbox sends the event data back, which tells this flight from an interrupted one. */
-  #fly(options, onArrival) {
-    this.setOrbit(false)
-    const flight = Symbol('flight')
-    this.#flight = flight
-    const onMoveEnd = (event) => {
-      if (event.flight !== flight) return
-      this.#map.off('moveend', onMoveEnd)
-      if (this.#flight === flight) onArrival?.()
-    }
-    this.#map.on('moveend', onMoveEnd)
-    this.#map.flyTo(options, { flight })
+  #fly(goal) {
+    this.#takeOver()
+    const altitude = goal.altitude * TERRAIN_EXAGGERATION
+    this.#stopFlight = fly(this.#map, { ...goal, altitude }, { instant: this.#reducedMotion })
   }
 
   setOrbit(active) {
+    if (active) this.#stopFlight()
     if (active === (this.#orbitFrame !== null)) return
     if (!active) {
       cancelAnimationFrame(this.#orbitFrame)
@@ -177,9 +166,9 @@ export class PeaksMap extends EventTarget {
     })
   }
 
-  /** The user moved the map: stop the orbit, and do not start one on arrival. */
+  /** Stop every camera movement of our own, for a new flight or for the user. */
   #takeOver() {
-    this.#flight = null
+    this.#stopFlight()
     this.setOrbit(false)
   }
 
@@ -187,19 +176,6 @@ export class PeaksMap extends EventTarget {
 
   #emit(type, detail) {
     this.dispatchEvent(new CustomEvent(type, { detail }))
-  }
-
-  #addTerrain() {
-    this.#map.addSource('dem', {
-      type: 'raster-dem',
-      url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
-      tileSize: 512,
-      maxzoom: 14,
-    })
-    this.#map.setTerrain({
-      source: 'dem',
-      exaggeration: ['interpolate', ['linear'], ['zoom'], ...TERRAIN_EXAGGERATION.flat()],
-    })
   }
 
   #addPeaks() {
@@ -222,7 +198,6 @@ export class PeaksMap extends EventTarget {
       id: 'peaks-activity',
       type: 'circle',
       source: SOURCE,
-      slot: 'top',
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, radius(1.3), 11, radius(2.2)],
         'circle-color': ['case', ['>', state('deaths', 0), 0], deaths, snow],
@@ -243,7 +218,6 @@ export class PeaksMap extends EventTarget {
         id,
         type: 'symbol',
         source: SOURCE,
-        slot: 'top',
         layout: {
           'icon-image': image,
           'icon-size': iconSize(1),
@@ -275,7 +249,6 @@ export class PeaksMap extends EventTarget {
       id: 'peaks-label',
       type: 'symbol',
       source: SOURCE,
-      slot: 'top',
       layout: {
         ...textLayout,
         'text-field': ['step', ['zoom'], labelAbove(8000), 7.6, labelAbove(7000), 9, ['get', 'label']],
@@ -292,7 +265,6 @@ export class PeaksMap extends EventTarget {
         id,
         type: 'symbol',
         source: SOURCE,
-        slot: 'top',
         filter: NOTHING,
         layout: {
           ...textLayout,

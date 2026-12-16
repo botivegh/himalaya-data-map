@@ -19,6 +19,7 @@ export default {
     const ui = useUiStore()
     const container = ref(null)
     let map = null
+    const onResize = () => map.setPadding(viewPadding())
 
     function connect() {
       watch(() => peaks.snapshot, (value) => map.setSnapshot(value), { immediate: true })
@@ -29,8 +30,8 @@ export default {
         () => peaks.selected,
         (peak, previous) => {
           map.setSelected(peak)
-          if (peak) map.flyToPeak(peak, viewPadding())
-          else if (previous) map.flyToOverview(viewPadding())
+          if (peak) map.flyToPeak(peak)
+          else if (previous) map.flyToOverview()
         },
         { immediate: true },
       )
@@ -47,17 +48,21 @@ export default {
         ui.mapStatus = 'ready'
         connect()
       })
+      window.addEventListener('resize', onResize)
       map.addEventListener('failed', () => (ui.mapStatus = 'error'))
       map.addEventListener('select', ({ detail }) => peaks.select(detail))
       map.addEventListener('hover', ({ detail }) => (peaks.hoveredId = detail))
       map.addEventListener('move', ({ detail }) => (ui.mapLng = detail))
       map.addEventListener('orbit', ({ detail }) => (ui.orbiting = detail))
     })
-    onBeforeUnmount(() => map.destroy())
+    onBeforeUnmount(() => {
+      window.removeEventListener('resize', onResize)
+      map.destroy()
+    })
 
     expose({
-      overview: () => map.flyToOverview(viewPadding()),
-      refocus: () => peaks.selected && map.flyToPeak(peaks.selected, viewPadding()),
+      overview: () => map.flyToOverview(),
+      refocus: () => peaks.selected && map.flyToPeak(peaks.selected),
       setOrbit: (active) => map.setOrbit(active),
       capture: () => map.capture(),
     })
