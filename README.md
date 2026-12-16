@@ -2,7 +2,7 @@
 
 Every recorded expedition in the Nepal Himalaya from 1905 to 2019, on a 3D map.
 
-[Open the live map](http://himalayas-map.s3-website-eu-west-1.amazonaws.com/)
+[Open the live map](https://himalayas-map.s3.eu-west-1.amazonaws.com/index.html)
 
 ![Everest selected on the 3D map, with its statistics and the skyline of the whole range](docs/screenshot.jpg)
 
